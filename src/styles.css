@@ -9,3 +9,8 @@
 
 .install-notice{margin:9px 0 0!important;padding-top:8px;border-top:1px solid #e6e6e2;color:#696962!important;font-size:9px!important}
 .chart-loading{height:100%;border-radius:8px;background:linear-gradient(90deg,#f8f8f6 25%,#efefec 50%,#f8f8f6 75%);background-size:200% 100%;animation:chart-shimmer 1.4s infinite}@keyframes chart-shimmer{to{background-position:-200% 0}}
+
+.read-status,.data-notice,.transaction-pages{color:#686861;font-size:12px}
+.read-status{padding:18px;margin-bottom:15px;display:flex;align-items:center;gap:12px}
+.data-notice{margin:16px 0}
+.transaction-pages{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 0}

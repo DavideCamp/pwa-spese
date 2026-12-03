@@ -1,15 +1,13 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 
-const trend = [
-  { month: 'Jul', income: 4450, spent: 2390 },
-  { month: 'Aug', income: 4720, spent: 2810 },
-  { month: 'Sep', income: 4590, spent: 2550 },
-  { month: 'Oct', income: 5120, spent: 2960 },
-  { month: 'Nov', income: 4890, spent: 2680 },
-  { month: 'Dec', income: 5230, spent: 2470 },
-]
+import type { CashFlow } from '../finance'
 
-export default function CashFlowChart() {
+export default function CashFlowChart({ months }: { months: CashFlow[] }) {
+  const trend = months.map(row => ({
+    month: new Date(row.month + 'T12:00:00').toLocaleDateString('en-IE', { month: 'short' }),
+    income: row.external_income,
+    spent: row.expenses,
+  }))
   return (
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={trend} margin={{ top: 10, right: 4, left: -22, bottom: 0 }}>

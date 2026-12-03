@@ -11,10 +11,6 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setLoading(false)
-    })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       setLoading(false)
@@ -24,5 +20,5 @@ export default function App() {
 
   if (loading) return <div className="loading-screen"><span className="brand-mark">F</span><span>Opening your workspace…</span></div>
   if (hasSupabaseConfig && !session) return <AuthScreen />
-  return <Dashboard email={session?.user.email} preview={!hasSupabaseConfig} onSignOut={async () => { await supabase?.auth.signOut() }} />
+  return <Dashboard key={session?.user.id ?? 'preview'} userId={session?.user.id} email={session?.user.email} preview={!hasSupabaseConfig} onSignOut={async () => { await supabase?.auth.signOut() }} />
 }

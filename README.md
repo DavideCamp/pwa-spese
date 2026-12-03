@@ -22,4 +22,8 @@ Import `DavideCamp/pwa-spese` into Vercel with the repository root as the projec
 
 ## Data connection
 
-The dashboard currently uses labelled preview data. The Finance Supabase project was inactive during setup, so its `public.transactions` schema and row access policies could not be inspected. Connect the real transaction fields after the project is active; don't expose a service-role key in the browser.
+After sign-in the app reads `public.transactions` with its category relationship and pages through activity in date order. The overview reads `monthly_saving_rate`, `monthly_category_spending` and the most recent monthly snapshot in `net_worth_history`. Every query includes the signed-in user ID. The underlying tables enforce owner row-level security and the views use the caller’s permissions.
+
+Cash flow and category totals use posted activity. The balance card shows the recorded snapshot date. Missing months show zero activity, and a missing snapshot or undefined savings rate displays a dash. The existing views aggregate without converting currencies, so the app suppresses EUR summaries when their inputs can include another currency. Each transaction retains its original currency.
+
+Use Refresh to fetch changes made in Supabase. The separate `finance_dashboard_expenses` table is outside the ledger used by the reporting views.
