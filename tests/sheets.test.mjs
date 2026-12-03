@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
-import ledger from '../api/ledger.ts'
-import { parseLedger } from '../server/sheet-ledger.ts'
+import ledger, { parseLedger } from '../api/ledger.ts'
 import { sheetOverview } from '../src/sheetOverview.ts'
 
 const days = iso => (Date.parse(iso + 'T00:00:00Z') - Date.UTC(1899, 11, 30)) / 86400000
