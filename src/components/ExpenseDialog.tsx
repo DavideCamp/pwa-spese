@@ -4,7 +4,7 @@ import { expenseAmount, expenseOptions, saveExpense } from '../expenses'
 import { useFinanceRead } from '../useFinanceRead'
 import { Button } from './ui'
 
-type Props = { client: SupabaseClient; userId: string; onClose: () => void; onSaved: () => void }
+type Props = { client: SupabaseClient; userId: string; onClose: () => void; onSaved: (date: string) => void }
 
 function localToday() {
   const today = new Date()
@@ -65,7 +65,7 @@ export function ExpenseDialog({ client, userId, onSaved, onClose }: Props) {
         return
       }
       await saveExpense(client, userId, requestId, { account, categoryId: category.id, amount, date, description })
-      onSaved()
+      onSaved(date)
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
       if (setup) {

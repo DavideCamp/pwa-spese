@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, Bell, CalendarDays, ChevronDown, CircleHelp, CreditCard, Ellipsis, LayoutDashboard, LogOut, RefreshCw, Search, Settings2, Smartphone, Wallet, X } from 'lucide-react'
+import { CalendarDays, CreditCard, LayoutDashboard, LogOut, RefreshCw, Smartphone, X } from 'lucide-react'
 import { Button, Card } from './ui'
+import { PeriodPicker } from './PeriodPicker'
 import { FinanceOverview } from './FinanceOverview'
 import { TransactionList } from './TransactionList'
 import { ExpenseDialog } from './ExpenseDialog'
-import { fetchOverview, fetchTransactions, monthStart, monthStarts } from '../finance'
+import { fetchOverview, fetchTransactions, monthLabel, monthStart, monthStarts, pageSize, shiftMonth } from '../finance'
 import { previewOverview, previewTransactions } from '../preview'
 import { supabase } from '../lib'
 import { useFinanceRead } from '../useFinanceRead'
@@ -16,25 +17,37 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
   const [page, setPage] = useState(0)
   const [expenseOpen, setExpenseOpen] = useState(false)
   const [expenseSaved, setExpenseSaved] = useState(false)
-  const month = monthStart(new Date())
+  const [month, setMonth] = useState(() => monthStart(new Date()))
+  const [comparison, setComparison] = useState<string | null>(null)
+  const [allDates, setAllDates] = useState(false)
+  const comparing = comparison ?? shiftMonth(month, -1)
+  const unfiltered = activeNav === 'Transactions' && allDates
+  const activityMonth = unfiltered ? undefined : month
+  function selectMonth(value: string) {
+    setMonth(value)
+    setAllDates(false)
+    setPage(0)
+    setExpenseSaved(false)
+  }
   const readOverview = useCallback(async (signal: AbortSignal) => {
     const months = monthStarts(new Date(month + 'T12:00:00'))
-    if (preview) return previewOverview(months)
+    if (preview) return previewOverview(months, comparing)
     if (!supabase || !userId) throw new Error('Sign-in required')
-    return fetchOverview(supabase, userId, months, signal)
-  }, [month, preview, userId])
+    return fetchOverview(supabase, userId, months, comparing, signal)
+  }, [month, comparing, preview, userId])
   const readRows = useCallback(async (signal: AbortSignal) => {
     if (preview) {
-      const rows = previewTransactions(month)
-      return { rows, count: rows.length }
+      const rows = previewTransactions(activityMonth)
+      return { rows: rows.slice(page * pageSize, (page + 1) * pageSize), count: rows.length }
     }
     if (!supabase || !userId) throw new Error('Sign-in required')
-    return fetchTransactions(supabase, userId, page, signal)
-  }, [page, month, preview, userId])
+    return fetchTransactions(supabase, userId, page, signal, activityMonth)
+  }, [page, activityMonth, preview, userId])
   const overview = useFinanceRead(readOverview)
   const activity = useFinanceRead(readRows)
   function setActiveNav(nav: string) {
     setPage(0)
+    setAllDates(false)
     setNav(nav)
   }
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null)
@@ -67,58 +80,58 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
     <div className="app-layout">
       <aside className="sidebar">
         <a className="brand" href="/" aria-label="Finance home"><span className="brand-mark">F</span><span>finance</span></a>
-        <div className="workspace-switch"><span className="workspace-avatar">{email?.[0]?.toUpperCase() ?? 'F'}</span><span className="workspace-copy"><b>Personal workspace</b><small>Personal account</small></span><ChevronDown size={15} /></div>
-        <span className="nav-label">WORKSPACE</span>
+        <div className="workspace-switch"><span className="workspace-avatar">{email?.[0]?.toUpperCase() ?? 'F'}</span><span className="workspace-copy"><b>Il mio spazio</b><small>Conto personale</small></span></div>
+        <span className="nav-label">NAVIGAZIONE</span>
         <nav className="side-nav" aria-label="Main navigation">
-          <button className={activeNav === 'Overview' ? 'selected' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={18} /> Overview</button>
-          <button className={activeNav === 'Transactions' ? 'selected' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={18} /> Transactions <span className="nav-count">{activity.result.status === 'ready' ? activity.result.data.count : ''}</span></button>
-          <button className={activeNav === 'Accounts' ? 'selected' : ''} onClick={() => setActiveNav('Accounts')}><Wallet size={18} /> Accounts</button>
-          <button className={activeNav === 'Insights' ? 'selected' : ''} onClick={() => setActiveNav('Insights')}><ArrowUpRight size={18} /> Insights</button>
+          <button className={activeNav === 'Overview' ? 'selected' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={18} /> Riepilogo</button>
+          <button className={activeNav === 'Transactions' ? 'selected' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={18} /> Movimenti <span className="nav-count">{activity.result.status === 'ready' ? activity.result.data.count : ''}</span></button>
         </nav>
         <div className="sidebar-bottom">
           {installVisible && <div className="install-card"><button className="install-dismiss" aria-label="Dismiss install prompt" onClick={() => setInstallVisible(false)}><X size={14} /></button><span className="install-icon"><Smartphone size={17} /></span><b>Take it with you</b><p>Install Finance on your phone for a full-screen experience.</p><Button variant="secondary" className="install-button" onClick={installApp}>{installPrompt ? 'Install app' : 'How to install'}</Button>{installNotice && <p className="install-notice">{installNotice}</p>}</div>}
-          <button className="sidebar-link" onClick={() => setActiveNav('Help')}><CircleHelp size={17} /> Help & support</button>
-          <button className="sidebar-link" onClick={() => setActiveNav('Settings')}><Settings2 size={17} /> Settings</button>
-          {userId && <button className="sidebar-link sign-out" onClick={logout}><LogOut size={17} /> Sign out</button>}
-          <div className="user-row"><span className="user-avatar">{email?.slice(0, 1).toUpperCase() ?? 'F'}</span><span><b>{email ?? (preview ? 'Preview account' : 'Personal account')}</b><small>Free plan</small></span><Ellipsis size={18} /></div>
+          {userId && <button className="sidebar-link sign-out" onClick={logout}><LogOut size={17} /> Esci</button>}
+          <div className="user-row"><span className="user-avatar">{email?.slice(0, 1).toUpperCase() ?? 'F'}</span><span><b>{email ?? (preview ? 'Preview account' : 'Conto personale')}</b></span></div>
         </div>
       </aside>
 
       <main className="main-panel">
-        <header className="topbar"><div className="breadcrumb"><span>Finance</span><span className="crumb-slash">/</span><b>{activeNav}</b></div><div className="topbar-actions"><button className="icon-button" aria-label="Search"><Search size={18} /></button><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18} /><i /></button><span className="topbar-divider" /><span className="top-date"><CalendarDays size={16} /> {new Date().toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })}</span><span className="user-avatar top-user">{email?.slice(0, 1).toUpperCase() ?? 'F'}</span></div></header>
+        <header className="topbar"><div className="breadcrumb"><span>Finance</span><span className="crumb-slash">/</span><b>{activeNav === 'Transactions' ? 'Movimenti' : 'Riepilogo'}</b></div><div className="topbar-actions"><span className="top-date"><CalendarDays size={16} /> {unfiltered ? 'Tutto lo storico' : monthLabel(month)}</span><span className="user-avatar top-user">{email?.slice(0, 1).toUpperCase() ?? 'F'}</span></div></header>
         <div className="dashboard-content">
-          {preview && <div className="preview-banner"><span><i /> Preview mode · Sample figures shown</span><a href="#connect">Connect your account <ArrowUpRight size={14} /></a></div>}
-          <div className="page-heading"><div><span className="eyebrow">{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date()).toUpperCase()}</span><h1>{activeNav === 'Transactions' ? 'Account activity' : 'Personal overview'}</h1><p>{activeNav === 'Transactions' ? 'Transactions across your accounts.' : 'Here’s what’s happening with your money.'}</p></div>
+          {preview && <div className="preview-banner"><span><i /> Anteprima · Dati di esempio</span></div>}
+          <div className="page-heading"><div><h1>{activeNav === 'Transactions' ? 'Movimenti' : 'Riepilogo mensile'}</h1><p>{unfiltered ? 'Tutto lo storico' : monthLabel(month)}{!unfiltered && month === monthStart(new Date()) && ' · mese in corso'}</p></div>
             {!preview && <div className="finance-actions">
-              <Button variant="secondary" className="view-all" onClick={() => { overview.retry(); activity.retry() }}><RefreshCw size={14} /> Refresh</Button>
+              <Button variant="secondary" className="view-all" onClick={() => { overview.retry(); activity.retry() }}><RefreshCw size={14} /> Aggiorna</Button>
               <Button onClick={() => { setExpenseSaved(false); setExpenseOpen(true) }}>Aggiungi spesa</Button>
             </div>}
           </div>
+          {activeNav === 'Transactions' && <label className="all-dates"><input type="checkbox" checked={allDates}
+            onChange={event => { setAllDates(event.target.checked); setPage(0) }} /> Tutto lo storico</label>}
+          {!unfiltered && <PeriodPicker month={month} comparison={comparison} onMonth={selectMonth} onComparison={setComparison}
+            showComparison={activeNav !== 'Transactions'} />}
           {expenseSaved && <p className="expense-success" role="status">Spesa salvata.</p>}
           {expenseOpen && userId && supabase && <ExpenseDialog client={supabase} userId={userId} onClose={() => setExpenseOpen(false)}
-            onSaved={() => {
+            onSaved={date => {
+              selectMonth(date.slice(0, 7) + '-01')
               setExpenseOpen(false)
               setExpenseSaved(true)
-              setPage(0)
               activity.retry()
               overview.retry()
             }} />}
           {activeNav !== 'Transactions' && (overview.result.status === 'ready'
-            ? <FinanceOverview data={overview.result.data} />
-            : <ReadStatus label="overview" failed={overview.result.status === 'error'} retry={overview.retry} />)}
+            ? <FinanceOverview data={overview.result.data} onMonth={selectMonth} />
+            : <ReadStatus label="riepilogo" failed={overview.result.status === 'error'} retry={overview.retry} />)}
           {activity.result.status === 'ready'
-            ? <TransactionList {...activity.result.data} full={activeNav === 'Transactions'} page={page} onPage={setPage} onViewAll={() => setActiveNav('Transactions')} />
-            : <ReadStatus label="transactions" failed={activity.result.status === 'error'} retry={activity.retry} />}
+            ? <TransactionList period={activityMonth} {...activity.result.data} full={activeNav === 'Transactions'} page={page} onPage={setPage} onViewAll={() => setActiveNav('Transactions')} />
+            : <ReadStatus label="movimenti" failed={activity.result.status === 'error'} retry={activity.retry} />}
           <footer className="dashboard-footer"><span>Finance / Personal overview</span><span>{preview ? 'Sample data' : 'Supabase'}</span></footer>
         </div>
       </main>
-      <nav className="mobile-nav" aria-label="Main navigation"><button className={activeNav === 'Overview' ? 'active' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={19} /><span>Overview</span></button><button className={activeNav === 'Transactions' ? 'active' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={19} /><span>Activity</span></button><button onClick={() => setActiveNav('Accounts')}><Wallet size={19} /><span>Accounts</span></button><button onClick={() => setActiveNav('Settings')}><Settings2 size={19} /><span>Settings</span></button></nav>
+      <nav className="mobile-nav" aria-label="Main navigation"><button className={activeNav === 'Overview' ? 'active' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={19} /><span>Riepilogo</span></button><button className={activeNav === 'Transactions' ? 'active' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={19} /><span>Movimenti</span></button>{userId && <button onClick={logout}><LogOut size={19} /><span>Esci</span></button>}</nav>
     </div>
   )
 }
 
 function ReadStatus({ label, failed, retry }: { label: string; failed: boolean; retry: () => void }) {
   return <Card className="read-status">{failed
-    ? <><span role="alert">Couldn’t load your {label}.</span> <Button variant="secondary" className="view-all" onClick={retry}>Try again</Button></>
-    : <span role="status">Loading your {label}…</span>}</Card>
+    ? <><span role="alert">Caricamento non riuscito ({label}).</span> <Button variant="secondary" className="view-all" onClick={retry}>Riprova</Button></>
+    : <span role="status">Caricamento {label}…</span>}</Card>
 }
