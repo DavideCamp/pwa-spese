@@ -27,3 +27,5 @@ After sign-in the app reads `public.transactions` with its category relationship
 Cash flow and category totals use posted activity. The balance card shows the recorded snapshot date. Missing months show zero activity, and a missing snapshot or undefined savings rate displays a dash. The existing views aggregate without converting currencies, so the app suppresses EUR summaries when their inputs can include another currency. Each transaction retains its original currency.
 
 Use Refresh to fetch changes made in Supabase. The separate `finance_dashboard_expenses` table is outside the ledger used by the reporting views.
+
+Signed-in users can choose **Aggiungi spesa** to record a manual, posted expense in `transactions`. Enter a positive amount and choose an active account and expense category. The app records the amount as a debit in the account’s currency and refreshes the overview and activity after saving. On first use, the form can create a EUR account or an expense category if the user has none available.

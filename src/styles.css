@@ -14,3 +14,18 @@
 .read-status{padding:18px;margin-bottom:15px;display:flex;align-items:center;gap:12px}
 .data-notice{margin:16px 0}
 .transaction-pages{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:12px 0}
+
+.finance-actions,.expense-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.finance-actions .button,.expense-dialog .button{min-height:44px;padding:0 14px}
+.expense-dialog{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:24px;color:var(--ink);background:var(--paper)}
+.expense-dialog::backdrop{background:rgb(20 20 18 / .42)}
+.expense-dialog h2{margin:0 0 18px;font-size:21px}
+.expense-fields{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+.expense-fields label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.expense-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.expense-fields input,.expense-fields select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #b8b8b2;border-radius:7px;color:var(--ink);background:var(--paper);font:inherit;font-size:16px}
+.expense-dialog p{font-size:14px;line-height:1.5;margin:0 0 8px}
+.expense-actions{justify-content:flex-end;margin-top:22px}
+.expense-dialog .expense-error{color:#8b3529;margin-top:12px}
+.expense-success{font-size:14px;color:var(--green)}
+@media(max-width:600px){.page-heading:has(.finance-actions){flex-wrap:wrap}.expense-dialog{padding:18px}}

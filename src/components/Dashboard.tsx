@@ -3,6 +3,7 @@ import { ArrowUpRight, Bell, CalendarDays, ChevronDown, CircleHelp, CreditCard, 
 import { Button, Card } from './ui'
 import { FinanceOverview } from './FinanceOverview'
 import { TransactionList } from './TransactionList'
+import { ExpenseDialog } from './ExpenseDialog'
 import { fetchOverview, fetchTransactions, monthStart, monthStarts } from '../finance'
 import { previewOverview, previewTransactions } from '../preview'
 import { supabase } from '../lib'
@@ -13,6 +14,8 @@ type DashboardProps = { userId?: string; email?: string; onSignOut?: () => void;
 export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps) {
   const [activeNav, setNav] = useState('Overview')
   const [page, setPage] = useState(0)
+  const [expenseOpen, setExpenseOpen] = useState(false)
+  const [expenseSaved, setExpenseSaved] = useState(false)
   const month = monthStart(new Date())
   const readOverview = useCallback(async (signal: AbortSignal) => {
     const months = monthStarts(new Date(month + 'T12:00:00'))
@@ -86,8 +89,20 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
         <div className="dashboard-content">
           {preview && <div className="preview-banner"><span><i /> Preview mode · Sample figures shown</span><a href="#connect">Connect your account <ArrowUpRight size={14} /></a></div>}
           <div className="page-heading"><div><span className="eyebrow">{new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date()).toUpperCase()}</span><h1>{activeNav === 'Transactions' ? 'Account activity' : 'Personal overview'}</h1><p>{activeNav === 'Transactions' ? 'Transactions across your accounts.' : 'Here’s what’s happening with your money.'}</p></div>
-            {!preview && <Button variant="secondary" className="view-all" onClick={() => { overview.retry(); activity.retry() }}><RefreshCw size={14} /> Refresh</Button>}
+            {!preview && <div className="finance-actions">
+              <Button variant="secondary" className="view-all" onClick={() => { overview.retry(); activity.retry() }}><RefreshCw size={14} /> Refresh</Button>
+              <Button onClick={() => { setExpenseSaved(false); setExpenseOpen(true) }}>Aggiungi spesa</Button>
+            </div>}
           </div>
+          {expenseSaved && <p className="expense-success" role="status">Spesa salvata.</p>}
+          {expenseOpen && userId && supabase && <ExpenseDialog client={supabase} userId={userId} onClose={() => setExpenseOpen(false)}
+            onSaved={() => {
+              setExpenseOpen(false)
+              setExpenseSaved(true)
+              setPage(0)
+              activity.retry()
+              overview.retry()
+            }} />}
           {activeNav !== 'Transactions' && (overview.result.status === 'ready'
             ? <FinanceOverview data={overview.result.data} />
             : <ReadStatus label="overview" failed={overview.result.status === 'error'} retry={overview.retry} />)}
