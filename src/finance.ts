@@ -21,7 +21,10 @@ export type Transaction = {
   category: { name: string } | null
 }
 
+type ConfiguredCategory = { id: number; name: string; category_type: 'expense' | 'income' }
+
 export type Overview = {
+  configuredCategories: ConfiguredCategory[]
   months: string[]
   flows: CashFlow[]
   comparison: string
@@ -86,14 +89,17 @@ export async function fetchOverview(client: SupabaseClient, userId: string, mont
     return { flows: data, nonEuroMonths: currencyChecks.flat() }
   }
 
-  const [history, categories, balance, comparisonBalance, foreignAccounts, latest] = await Promise.all([
+  const [history, categories, balance, comparisonBalance, foreignAccounts, latest, catalog] = await Promise.all([
     flowHistory(), categoryTotals(), snapshot(selected), snapshot(comparison),
     client.from('accounts').select('currency').eq('user_id', userId).neq('currency', 'EUR')
       .limit(1).abortSignal(signal).throwOnError(),
     client.from('transactions').select('transaction_date').eq('user_id', userId)
       .order('transaction_date', { ascending: false }).limit(1).abortSignal(signal).maybeSingle().throwOnError(),
+    client.from('categories').select('id,name,category_type').eq('user_id', userId).eq('is_active', true)
+      .order('name').order('id').abortSignal(signal).returns<ConfiguredCategory[]>().throwOnError(),
   ])
   return {
+    configuredCategories: catalog.data,
     ...history, months, comparison, categories, balance: balance.data, comparisonBalance: comparisonBalance.data,
     euroBalance: foreignAccounts.data.length === 0,
     latestTransactionMonth: latest.data ? latest.data.transaction_date.slice(0, 7) + '-01' : null,

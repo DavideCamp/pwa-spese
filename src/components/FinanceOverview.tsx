@@ -46,7 +46,7 @@ export function FinanceOverview({ data, onMonth }: { data: Overview; onMonth: (m
   const hasPosted = data.flows.some(row => row.month === month)
 
   return <>
-    {!hasPosted && <div className="period-notice"><span>Nessun movimento contabilizzato a {monthLabel(month)}.</span>
+    {!hasPosted && <div className="period-notice"><span>{latestTransactionMonth ? 'Nessun movimento contabilizzato a ' + monthLabel(month) + '.' : 'Nessun movimento registrato nel tuo account.'}</span>
       {latestTransactionMonth && latestTransactionMonth !== month &&
         <button onClick={() => onMonth(latestTransactionMonth)}>Vai a {monthLabel(latestTransactionMonth)}</button>}
     </div>}
@@ -85,6 +85,16 @@ export function FinanceOverview({ data, onMonth }: { data: Overview; onMonth: (m
           </tr>)}</tbody></table></div>
           {categories.length > 5 && <button className="text-link" onClick={() => setAllCategories(!allCategories)}>{allCategories ? 'Mostra meno' : 'Mostra tutte (' + categories.length + ')'}</button>}
         </> : <p className="data-notice">Nessuna spesa contabilizzata nei due mesi.</p>}
+        {data.configuredCategories.length > 0 && <details className="category-catalog" open={!latestTransactionMonth}>
+          <summary>Categorie attive ({data.configuredCategories.length})</summary>
+          {(['expense', 'income'] as const).map(type => {
+            const items = data.configuredCategories.filter(category => category.category_type === type)
+            return items.length > 0 && <section key={type}>
+              <h3>{type === 'expense' ? 'Spese' : 'Entrate'} ({items.length})</h3>
+              <ul>{items.map(category => <li key={category.id}>{category.name}</li>)}</ul>
+            </section>
+          })}
+        </details>}
       </Card>
     </div>
     {selectedBalance && comparisonBalance && selectedBalance.captured_on !== comparisonBalance.captured_on &&

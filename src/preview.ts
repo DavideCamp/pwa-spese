@@ -15,6 +15,11 @@ export function previewOverview(months: string[], comparison: string): Overview 
     return i < 0 ? null : { captured_on: sampleMonths[i], total_net_worth: 6000 + i * 1300 }
   }
   return {
+    configuredCategories: [
+      { id: 1, name: 'Casa', category_type: 'expense' },
+      { id: 2, name: 'Altre spese', category_type: 'expense' },
+      { id: 3, name: 'Stipendio', category_type: 'income' },
+    ],
     months, comparison, flows: sampleFlows.filter(row => months.includes(row.month) || row.month === comparison),
     categories: sampleFlows.filter(row => row.month === selected || row.month === comparison).flatMap(row => [
       { month: row.month, category_id: 1, category_name: 'Casa', gross_spending: 890 },

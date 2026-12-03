@@ -47,3 +47,8 @@
 .category-card,.chart-card{min-width:0}
 .metric-foot,.chart-foot,.card-heading p{color:#62625b}
 @media(max-width:600px){.period-picker{gap:12px;padding:12px}.summary-grid .metric-foot{font-size:10px}.overview-grid .chart-foot{flex-wrap:wrap}}
+.category-catalog{margin-top:16px;border-top:1px solid var(--line);font-size:13px}
+.category-catalog summary{padding:12px 0;cursor:pointer;font-weight:600}
+.category-catalog h3{margin:6px 0;font-size:12px}
+.category-catalog ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.category-catalog li{background:var(--canvas);border-radius:5px;padding:4px 8px}
