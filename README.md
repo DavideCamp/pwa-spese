@@ -14,7 +14,7 @@ Without Supabase credentials the app opens in a clearly labelled preview mode wi
 
 Google login is supported by Supabase Auth. To enable it, first activate the Finance project in Supabase. In **Authentication → Providers → Google**, enable Google and add the OAuth Web client ID and secret from Google Cloud Console. In Google's OAuth client, set the authorized redirect URI to `https://ieuzlaigihccjwvaqiwj.supabase.co/auth/v1/callback`. In Supabase's URL configuration, allow the local app URL and the deployed Vercel URL. The app calls Supabase's `signInWithOAuth({ provider: 'google' })` flow.
 
-Email/password sign-in and signup use the same Supabase Auth project. Keep email confirmation settings as configured in Supabase.
+Existing users can sign in with their email and password. Supabase Auth project settings control whether a first-time Google login can create an account.
 
 ## Vercel
 

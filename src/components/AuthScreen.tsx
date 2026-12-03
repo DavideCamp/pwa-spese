@@ -19,15 +19,6 @@ export function AuthScreen() {
     setMessage(error?.message ?? '')
   }
 
-  async function signUp() {
-    if (!supabase) return
-    setBusy(true)
-    setMessage('')
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
-    setBusy(false)
-    setMessage(error?.message ?? 'Check your inbox to confirm your account.')
-  }
-
   async function signInWithGoogle() {
     if (!supabase) return
     const { error } = await supabase.auth.signInWithOAuth({
@@ -56,7 +47,6 @@ export function AuthScreen() {
           <label htmlFor="password">Password</label>
           <div className="field-wrap"><LockKeyhole size={17} aria-hidden="true" /><input id="password" type="password" placeholder="At least 8 characters" autoComplete="current-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} /></div>
           <Button type="submit" className="auth-submit" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}<ArrowUpRight size={16} /></Button>
-          <button type="button" className="text-button" onClick={signUp} disabled={busy}>New here? Create an account</button>
           {message && <p className="form-message" role="status">{message}</p>}
         </form>
         <p className="auth-footnote">Your financial data stays private and encrypted.</p>
