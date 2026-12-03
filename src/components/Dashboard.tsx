@@ -8,7 +8,9 @@ import { ExpenseDialog } from './ExpenseDialog'
 import { fetchOverview, fetchTransactions, monthLabel, monthStart, monthStarts, pageSize, shiftMonth } from '../finance'
 import { previewOverview, previewTransactions } from '../preview'
 import { supabase } from '../lib'
-import { useFinanceRead } from '../useFinanceRead'
+import { sheetOverview } from '../sheetOverview'
+import type { SheetLedger } from '../finance'
+import { useFinanceRead, type Result } from '../useFinanceRead'
 
 type DashboardProps = { userId?: string; email?: string; onSignOut?: () => void; preview: boolean }
 
@@ -17,7 +19,19 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
   const [page, setPage] = useState(0)
   const [expenseOpen, setExpenseOpen] = useState(false)
   const [expenseSaved, setExpenseSaved] = useState(false)
-  const [month, setMonth] = useState(() => monthStart(new Date()))
+  const sheetsMode = !preview && import.meta.env.VITE_FINANCE_SOURCE === 'sheets'
+  const readSheet = useCallback(async (signal: AbortSignal): Promise<SheetLedger> => {
+    const session = await supabase?.auth.getSession()
+    const token = session?.data.session?.access_token
+    if (!token) throw new Error('Sign-in required')
+    const response = await fetch('/api/ledger', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', signal })
+    if (!response.ok) throw new Error('Foglio non disponibile')
+    return response.json()
+  }, [])
+  const sheet = useFinanceRead(readSheet, sheetsMode)
+  const [chosenMonth, setMonth] = useState<string | null>(null)
+  const latest = sheet.result.status === 'ready' ? sheet.result.data.rows[0]?.transaction_date : undefined
+  const month = chosenMonth ?? (latest ? latest.slice(0, 7) + '-01' : monthStart(new Date()))
   const [comparison, setComparison] = useState<string | null>(null)
   const [allDates, setAllDates] = useState(false)
   const comparing = comparison ?? shiftMonth(month, -1)
@@ -43,8 +57,23 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
     if (!supabase || !userId) throw new Error('Sign-in required')
     return fetchTransactions(supabase, userId, page, signal, activityMonth)
   }, [page, activityMonth, preview, userId])
-  const overview = useFinanceRead(readOverview)
-  const activity = useFinanceRead(readRows)
+  const databaseOverview = useFinanceRead(readOverview, !sheetsMode)
+  const databaseActivity = useFinanceRead(readRows, !sheetsMode)
+  const overview = sheetsMode ? {
+    result: mapResult(sheet.result, data => sheetOverview(data, monthStarts(new Date(month + 'T12:00:00')), comparing)),
+    retry: sheet.retry,
+  } : databaseOverview
+  const activity = sheetsMode ? {
+    result: mapResult(sheet.result, data => {
+      const rows = activityMonth ? data.rows.filter(row => row.transaction_date.startsWith(activityMonth.slice(0, 7))) : data.rows
+      return { rows: rows.slice(page * pageSize, (page + 1) * pageSize), count: rows.length }
+    }),
+    retry: sheet.retry,
+  } : databaseActivity
+  function refresh() {
+    if (sheetsMode) sheet.retry()
+    else { databaseActivity.retry(); databaseOverview.retry() }
+  }
   function setActiveNav(nav: string) {
     setPage(0)
     setAllDates(false)
@@ -99,8 +128,8 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
           {preview && <div className="preview-banner"><span><i /> Anteprima · Dati di esempio</span></div>}
           <div className="page-heading"><div><h1>{activeNav === 'Transactions' ? 'Movimenti' : 'Riepilogo mensile'}</h1><p>{unfiltered ? 'Tutto lo storico' : monthLabel(month)}{!unfiltered && month === monthStart(new Date()) && ' · mese in corso'}</p></div>
             {!preview && <div className="finance-actions">
-              <Button variant="secondary" className="view-all" onClick={() => { overview.retry(); activity.retry() }}><RefreshCw size={14} /> Aggiorna</Button>
-              <Button onClick={() => { setExpenseSaved(false); setExpenseOpen(true) }}>Aggiungi spesa</Button>
+              <Button variant="secondary" className="view-all" onClick={refresh}><RefreshCw size={14} /> Aggiorna</Button>
+              {!sheetsMode && <Button onClick={() => { setExpenseSaved(false); setExpenseOpen(true) }}>Aggiungi spesa</Button>}
             </div>}
           </div>
           {activeNav === 'Transactions' && <label className="all-dates"><input type="checkbox" checked={allDates}
@@ -108,7 +137,7 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
           {!unfiltered && <PeriodPicker month={month} comparison={comparison} onMonth={selectMonth} onComparison={setComparison}
             showComparison={activeNav !== 'Transactions'} />}
           {expenseSaved && <p className="expense-success" role="status">Spesa salvata.</p>}
-          {expenseOpen && userId && supabase && <ExpenseDialog client={supabase} userId={userId} onClose={() => setExpenseOpen(false)}
+          {!sheetsMode && expenseOpen && userId && supabase && <ExpenseDialog client={supabase} userId={userId} onClose={() => setExpenseOpen(false)}
             onSaved={date => {
               selectMonth(date.slice(0, 7) + '-01')
               setExpenseOpen(false)
@@ -117,17 +146,21 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
               overview.retry()
             }} />}
           {activeNav !== 'Transactions' && (overview.result.status === 'ready'
-            ? <FinanceOverview data={overview.result.data} onMonth={selectMonth} />
+            ? <FinanceOverview source={sheetsMode ? 'sheets' : 'database'} data={overview.result.data} onMonth={selectMonth} />
             : <ReadStatus label="riepilogo" failed={overview.result.status === 'error'} retry={overview.retry} />)}
           {activity.result.status === 'ready'
             ? <TransactionList period={activityMonth} {...activity.result.data} full={activeNav === 'Transactions'} page={page} onPage={setPage} onViewAll={() => setActiveNav('Transactions')} />
             : <ReadStatus label="movimenti" failed={activity.result.status === 'error'} retry={activity.retry} />}
-          <footer className="dashboard-footer"><span>Finance / Personal overview</span><span>{preview ? 'Sample data' : 'Supabase'}</span></footer>
+          <footer className="dashboard-footer"><span>Finance / Personal overview</span><span>{preview ? 'Sample data' : sheetsMode ? 'Google Sheets · Sola lettura' : 'Supabase'}</span></footer>
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Main navigation"><button className={activeNav === 'Overview' ? 'active' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={19} /><span>Riepilogo</span></button><button className={activeNav === 'Transactions' ? 'active' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={19} /><span>Movimenti</span></button>{userId && <button onClick={logout}><LogOut size={19} /><span>Esci</span></button>}</nav>
     </div>
   )
+}
+
+function mapResult<T, U>(result: Result<T>, map: (data: T) => U): Result<U> {
+  return result.status === 'ready' ? { status: 'ready', data: map(result.data) } : result
 }
 
 function ReadStatus({ label, failed, retry }: { label: string; failed: boolean; retry: () => void }) {

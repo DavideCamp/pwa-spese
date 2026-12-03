@@ -13,6 +13,7 @@ export type Transaction = {
   id: number
   transaction_date: string
   description: string | null
+  account?: string | null
   merchant: string | null
   amount: number
   currency: string
@@ -44,6 +45,8 @@ export function monthStart(date: Date, offset = 0) {
 export function monthStarts(today: Date) {
   return Array.from({ length: 6 }, (_, index) => monthStart(today, index - 5))
 }
+
+export type SheetLedger = { rows: Transaction[]; balances: Snapshot[] }
 
 type Snapshot = { captured_on: string; total_net_worth: number }
 

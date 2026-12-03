@@ -20,7 +20,13 @@ Existing users can sign in with their email and password. Supabase Auth project 
 
 Import `DavideCamp/pwa-spese` into Vercel with the repository root as the project root and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the Preview and Production environments. The app builds with `npm run build` and serves the `dist` output through Vite's static build integration. Add each Vercel deployment origin to Supabase's allowed redirect URLs for OAuth.
 
-## Data connection
+## Private Google Sheet (read-only)
+
+Set `VITE_FINANCE_SOURCE=sheets` to use the sheet dashboard. The server needs `FINANCE_SHEET_ID`, the owner's immutable Supabase user UUID in `FINANCE_OWNER_ID`, and the service account JSON in `GOOGLE_SERVICE_ACCOUNT_JSON`. Keep these three values in server-only environment variables. Enable Google Sheets API for the service account's project and grant the account Viewer access to the workbook. Use Vercel production secrets for the deployed app. The Vite development server supports the same endpoint with local environment variables.
+
+The same-origin GET endpoint verifies the Supabase session and matches the owner before it reads the workbook with the Google Sheets read-only scope. Financial data stays out of static builds and offline caches. Refresh reads the current workbook again. The dashboard starts at the latest transaction month, follows transaction dates across tabs, and reads recorded opening balances from the summary sheets. In the 2023–2024 monthly tabs, the two transaction tables contain expenses and income side by side. From 2025 onward amounts carry their sign. The write form is hidden in this mode.
+
+## Supabase ledger mode
 
 After sign-in the app reads `public.transactions` with its category relationship and pages through activity in date order. The overview reads `monthly_saving_rate`, `monthly_category_spending` and the latest snapshot available as of each selected month in `net_worth_history`. Every query includes the signed-in user ID. The underlying tables enforce owner row-level security and the views use the caller’s permissions.
 

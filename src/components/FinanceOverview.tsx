@@ -16,7 +16,7 @@ function Metric({ title, value, note, icon }: { title: string; value: string; no
   </Card>
 }
 
-export function FinanceOverview({ data, onMonth }: { data: Overview; onMonth: (month: string) => void }) {
+export function FinanceOverview({ data, onMonth, source }: { source?: 'sheets' | 'database'; data: Overview; onMonth: (month: string) => void }) {
   const [allCategories, setAllCategories] = useState(false)
   const { months, comparison, balance, comparisonBalance, latestTransactionMonth } = data
   const month = months[months.length - 1]
@@ -86,7 +86,7 @@ export function FinanceOverview({ data, onMonth }: { data: Overview; onMonth: (m
           {categories.length > 5 && <button className="text-link" onClick={() => setAllCategories(!allCategories)}>{allCategories ? 'Mostra meno' : 'Mostra tutte (' + categories.length + ')'}</button>}
         </> : <p className="data-notice">Nessuna spesa contabilizzata nei due mesi.</p>}
         {data.configuredCategories.length > 0 && <details className="category-catalog" open={!latestTransactionMonth}>
-          <summary>Categorie attive ({data.configuredCategories.length})</summary>
+          <summary>{source === 'sheets' ? 'Categorie nello storico' : 'Categorie attive'} ({data.configuredCategories.length})</summary>
           {(['expense', 'income'] as const).map(type => {
             const items = data.configuredCategories.filter(category => category.category_type === type)
             return items.length > 0 && <section key={type}>
