@@ -8,7 +8,7 @@ const archives = [
   'JUL-2024', 'AUG-2024', 'SEPT-2024', 'OCT-2024', 'NOV-2024', 'DEC-2024',
 ]
 const ranges = [
-  "'2025 Transaction'!A:F", "'new 2026 transaction'!A:G",
+  "'2025 Transaction'!A:F", 'FinanceTransactions2026',
   ...archives.map(name => "'" + name + "'!B54:J"),
   "'2023-2024 Summary'!A3:M11", "'2025 - Summary'!A25:M25", "'Summary 2026'!A32:M32",
 ]
