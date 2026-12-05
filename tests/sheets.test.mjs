@@ -11,7 +11,7 @@ function fixture() {
   const historyBalances = [['Saldo iniziale'], ...Array(7).fill([]), ['Saldo iniziale']]
   const values = [
     { values: [['Date', 'Month', 'Account', 'Value', 'Category', 'Description'], [days('2025-01-01'), 1, 'A', -1.11, 'Casa', 'A'], ['', 1]] },
-    { values: [['Informazioni cronologiche', 'Date', 'Account', 'Value (€)', 'Category', 'Description'],
+    { values: [['', 'Date', 'Account', 'Amount', 'Category', 'Description', 'Disabled'],
       ['', days('2025-01-02'), 'A', 100, 'Pay', 'B'], ['', days('2026-03-08'), 'A', -4.01, 'Casa', 'C']] },
     ...Array.from({ length: 17 }, () => ({ values: [historical] })),
     { values: historyBalances }, { values: [['Totale al primo del mese', 1000]] }, { values: [['Totale', 1100, '', 0]] },
@@ -37,7 +37,6 @@ test('reads paired legacy entries, ignores filler, keeps real dates, signs and r
 test('checked sheet entries stay visible and are excluded from totals and comparisons', () => {
   const values = fixture()
   const records = values[1].values
-  records[0].push('Escludi dai calcoli')
   records[1].push(true)
   records[2].push(false)
   records.push(['', '', '', '', '', '', false])
