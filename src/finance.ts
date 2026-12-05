@@ -10,6 +10,7 @@ export type CashFlow = {
 
 export type CategorySpending = { month: string; category_id: number; category_name: string; gross_spending: number }
 export type Transaction = {
+  excludedFromTotals?: boolean
   id: number
   transaction_date: string
   description: string | null
