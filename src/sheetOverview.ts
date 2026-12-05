@@ -8,6 +8,7 @@ export function sheetOverview(ledger: SheetLedger, months: string[], comparison:
   const spending = new Map<string, CategorySpending>()
   const catalog = new Map<string, Overview['configuredCategories'][number]>()
   for (const row of ledger.rows) {
+    if (row.excludedFromTotals) continue
     const month = row.transaction_date.slice(0, 7) + '-01'
     const name = row.category?.name ?? 'Senza categoria'
     const id = categoryIds.get(name) ?? categoryIds.size + 1
