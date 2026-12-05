@@ -4,7 +4,6 @@ import { Button, Card } from './ui'
 import { PeriodPicker } from './PeriodPicker'
 import { FinanceOverview } from './FinanceOverview'
 import { TransactionList } from './TransactionList'
-import { ExpenseDialog } from './ExpenseDialog'
 import { fetchOverview, fetchTransactions, monthLabel, monthStart, monthStarts, pageSize, shiftMonth } from '../finance'
 import { previewOverview, previewTransactions } from '../preview'
 import { supabase } from '../lib'
@@ -17,8 +16,6 @@ type DashboardProps = { userId?: string; email?: string; onSignOut?: () => void;
 export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps) {
   const [activeNav, setNav] = useState('Overview')
   const [page, setPage] = useState(0)
-  const [expenseOpen, setExpenseOpen] = useState(false)
-  const [expenseSaved, setExpenseSaved] = useState(false)
   const sheetsMode = !preview && import.meta.env.VITE_FINANCE_SOURCE === 'sheets'
   const readSheet = useCallback(async (signal: AbortSignal): Promise<SheetLedger> => {
     const session = await supabase?.auth.getSession()
@@ -41,7 +38,6 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
     setMonth(value)
     setAllDates(false)
     setPage(0)
-    setExpenseSaved(false)
   }
   const readOverview = useCallback(async (signal: AbortSignal) => {
     const months = monthStarts(new Date(month + 'T12:00:00'))
@@ -129,29 +125,19 @@ export function Dashboard({ userId, email, onSignOut, preview }: DashboardProps)
           <div className="page-heading"><div><h1>{activeNav === 'Transactions' ? 'Movimenti' : 'Riepilogo mensile'}</h1><p>{unfiltered ? 'Tutto lo storico' : monthLabel(month)}{!unfiltered && month === monthStart(new Date()) && ' · mese in corso'}</p></div>
             {!preview && <div className="finance-actions">
               <Button variant="secondary" className="view-all" onClick={refresh}><RefreshCw size={14} /> Aggiorna</Button>
-              {!sheetsMode && <Button onClick={() => { setExpenseSaved(false); setExpenseOpen(true) }}>Aggiungi spesa</Button>}
             </div>}
           </div>
           {activeNav === 'Transactions' && <label className="all-dates"><input type="checkbox" checked={allDates}
             onChange={event => { setAllDates(event.target.checked); setPage(0) }} /> Tutto lo storico</label>}
           {!unfiltered && <PeriodPicker month={month} comparison={comparison} onMonth={selectMonth} onComparison={setComparison}
             showComparison={activeNav !== 'Transactions'} />}
-          {expenseSaved && <p className="expense-success" role="status">Spesa salvata.</p>}
-          {!sheetsMode && expenseOpen && userId && supabase && <ExpenseDialog client={supabase} userId={userId} onClose={() => setExpenseOpen(false)}
-            onSaved={date => {
-              selectMonth(date.slice(0, 7) + '-01')
-              setExpenseOpen(false)
-              setExpenseSaved(true)
-              activity.retry()
-              overview.retry()
-            }} />}
           {activeNav !== 'Transactions' && (overview.result.status === 'ready'
             ? <FinanceOverview source={sheetsMode ? 'sheets' : 'database'} data={overview.result.data} onMonth={selectMonth} />
             : <ReadStatus label="riepilogo" failed={overview.result.status === 'error'} retry={overview.retry} />)}
           {activity.result.status === 'ready'
             ? <TransactionList period={activityMonth} {...activity.result.data} full={activeNav === 'Transactions'} page={page} onPage={setPage} onViewAll={() => setActiveNav('Transactions')} />
             : <ReadStatus label="movimenti" failed={activity.result.status === 'error'} retry={activity.retry} />}
-          <footer className="dashboard-footer"><span>Finance / Personal overview</span><span>{preview ? 'Sample data' : sheetsMode ? 'Google Sheets · Sola lettura' : 'Supabase'}</span></footer>
+          <footer className="dashboard-footer"><span>Finance / Personal overview</span><span>{preview ? 'Sample data' : sheetsMode ? 'Google Sheets · Sola lettura' : 'Supabase · Sola lettura'}</span></footer>
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Main navigation"><button className={activeNav === 'Overview' ? 'active' : ''} onClick={() => setActiveNav('Overview')}><LayoutDashboard size={19} /><span>Riepilogo</span></button><button className={activeNav === 'Transactions' ? 'active' : ''} onClick={() => setActiveNav('Transactions')}><CreditCard size={19} /><span>Movimenti</span></button>{userId && <button onClick={logout}><LogOut size={19} /><span>Esci</span></button>}</nav>
