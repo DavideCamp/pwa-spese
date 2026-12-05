@@ -8,7 +8,7 @@ const archives = [
   'JUL-2024', 'AUG-2024', 'SEPT-2024', 'OCT-2024', 'NOV-2024', 'DEC-2024',
 ]
 const ranges = [
-  "'2025 Transaction'!A:F", "'2026 Module'!A:G",
+  "'2025 Transaction'!A:F", "'new 2026 transaction'!A:G",
   ...archives.map(name => "'" + name + "'!B54:J"),
   "'2023-2024 Summary'!A3:M11", "'2025 - Summary'!A25:M25", "'Summary 2026'!A32:M32",
 ]
@@ -47,12 +47,11 @@ export function parseLedger(values: Values[]): SheetLedger {
     const [header = [], ...body] = response.values ?? []
     const dateColumn = index === 0 ? 0 : 1
     checkHeader(header, index === 0 ? ['Date', 'Month', 'Account', 'Value', 'Category', 'Description']
-      : ['Informazioni cronologiche', 'Date', 'Account', 'Value (€)', 'Category', 'Description'])
-    const hasExclusions = index === 1 && optionalText(header[6]) === 'Escludi dai calcoli'
+      : ['', 'Date', 'Account', 'Amount', 'Category', 'Description', 'Disabled'])
     for (const row of body) {
       // The 2025 Month formula also fills hundreds of otherwise empty rows.
       if (![row[dateColumn], ...row.slice(2, 6)].some(value => optionalText(value))) continue
-      add(row[dateColumn], row[3], row[5], row[4], row[2], 1, hasExclusions && row[6] === true)
+      add(row[dateColumn], row[3], row[5], row[4], row[2], 1, index === 1 && row[6] === true)
     }
   }
   for (const response of values.slice(2, 2 + archives.length)) {
