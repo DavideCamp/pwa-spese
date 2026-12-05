@@ -34,6 +34,24 @@ test('reads paired legacy entries, ignores filler, keeps real dates, signs and r
   assert.equal(sheetOverview(data, ['2026-03-01'], '2026-02-01').balance.total_net_worth, 0)
 })
 
+test('checked sheet entries stay visible and are excluded from totals and comparisons', () => {
+  const values = fixture()
+  const records = values[1].values
+  records[0].push('Escludi dai calcoli')
+  records[1].push(true)
+  records[2].push(false)
+  records.push(['', '', '', '', '', '', false])
+  const ledger = parseLedger(values)
+  assert.equal(ledger.rows.length, 5)
+  assert.equal(ledger.rows.find(row => row.amount === 100).excludedFromTotals, true)
+  const overview = sheetOverview(ledger, ['2026-03-01'], '2025-01-01')
+  assert.equal(overview.flows.find(flow => flow.month === '2025-01-01').external_income, 0)
+  assert.equal(overview.flows.find(flow => flow.month === '2026-03-01').expenses, 4.01)
+  records[2][6] = true
+  const excluded = sheetOverview(parseLedger(values), ['2026-03-01'], '2025-01-01')
+  assert.ok(!excluded.categories.some(category => category.month === '2026-03-01'))
+})
+
 test('incomplete ranges, changed headers and invalid amounts fail visibly', () => {
   assert.throws(() => parseLedger([]), /Incomplete/)
   const data = fixture()
