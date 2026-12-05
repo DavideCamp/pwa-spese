@@ -24,6 +24,7 @@ export function TransactionList({ period, rows, count, full, page, onPage, onVie
           return <tr key={row.id}>
             <td><div className="transaction-name"><span className="transaction-mark">{name[0].toUpperCase()}</span><b>{name}</b>
               {row.account && <small>{row.account}</small>}
+              {row.excludedFromTotals && <small>Escluso dai calcoli</small>}
               {row.status !== 'posted' && <small>{row.status.replaceAll('_', ' ')}</small>}</div></td>
             <td><span className="category-pill">{row.category?.name ?? 'Senza categoria'}</span></td>
             <td className="transaction-date">{new Date(row.transaction_date + 'T12:00:00').toLocaleDateString('it-IT', { dateStyle: 'medium' })}</td>
